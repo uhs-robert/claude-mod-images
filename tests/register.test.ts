@@ -1,6 +1,7 @@
 import { describe, type Engine, expect, test, tier } from 'claude-code/testing'
 
 import { MAX_SOURCE_BYTES } from '../hooks/limits'
+import { register } from '../hooks/register'
 import { engineRow, MEDIUM_JPEG, readRow, TINY_GIF, TINY_JPEG, TINY_PNG, VIEWPORT } from './fixtures'
 
 tier('user')
@@ -182,6 +183,37 @@ describe('register', () => {
 
     expect(runs.map(run => run.argv.slice(-2))).toEqual([['', '/work/shot.png']])
     expect(await ui.find({ type: 'Image' })).toBeDefined()
+  })
+
+  // The test engine loads the plugin with its default options and takes no
+  // others, so this one registers the hooks itself and calls them.
+  test('a click runs the program `open_command` names', async () => {
+    const hooks = new Map<string, Function>()
+    const on = (event: string, ...rest: unknown[]) => {
+      const filter = rest.length > 1 ? (rest[0] as { component?: string }) : undefined
+
+      hooks.set(filter?.component ?? event, rest.at(-1) as Function)
+    }
+    const runs: (readonly string[])[] = []
+    const $ = {
+      fs: { exists: async () => true },
+      process: {
+        run: async (argv: readonly string[]) => {
+          runs.push(argv)
+
+          return { exitCode: 0, stdout: '', stderr: '' }
+        },
+      },
+      state: { get: async () => ({}) },
+      ui: { resolve: () => ({ Box: 'Box', Button: 'Button', Client: 'Client', Text: 'Text', Image: 'Image' }) },
+    }
+    const next = async () => null
+
+    register(on as never, { maxRows: 20, open_command: 'imv-dir' })
+    await hooks.get('ToolUse')!($, { props: readRow('set', 'image/png', TINY_PNG, '/work/shot.png'), viewport: VIEWPORT }, next)
+    await hooks.get('ui.message')!($, { data: 'set#0' }, next)
+
+    expect(runs.map(argv => argv.slice(-2))).toEqual([['imv-dir', '/work/shot.png']])
   })
 
   test('a click on a picture with no file writes its bytes out and opens those', async ($, on) => {
