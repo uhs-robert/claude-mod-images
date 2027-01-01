@@ -12,6 +12,7 @@ import { drawableOf, type Drawable } from './drawable-of'
 import { IMAGES_COMMAND, isOffAfter } from './images-command'
 import { MAX_HELD_PICTURES, MAX_SOURCE_BYTES } from './limits'
 import { maxRowsOf } from './max-rows-of'
+import { openBytesArgv, openFileArgv } from './open-command'
 import { PASTED_IMAGE_MARKER, pastedPicturesOf } from './pasted-pictures-of'
 import { type Picture, picturesOf } from './pictures-of'
 import { picturesView, type Shown } from './pictures-view'
@@ -23,7 +24,7 @@ const IS_OFF = { plugin: 'images', key: 'isOff' } as const
 
 /**
  * What every drawing of pictures shares for the module's life: the decoded
- * pictures, each prompt's pasted ones, and the `maxRows` option.
+ * pictures, each prompt's pasted ones, and the `maxRows` and `open_command` options.
  */
 type Held = {
   drawables: Map<string, Drawable>
@@ -31,6 +32,7 @@ type Held = {
   openable: Map<string, Picture>
   sent: Map<string, Promise<Picture[]>>
   maxRows: number
+  openCommand: string
 }
 
 const MAX_OPENABLE_PICTURES = 64
@@ -45,18 +47,6 @@ const EXTENSIONS: Record<string, string> = {
   'image/webp': 'webp',
 }
 
-// The viewer is detached (setsid -f on Linux, nohup & where there is none)
-// with its streams on /dev/null: run waits for the child's pipes to close,
-// so a viewer holding them would block the hook until run's 30 s timeout.
-const OPENER_PRELUDE =
-  'launch() { if command -v setsid >/dev/null; then setsid -f "$@"; else nohup "$@" & fi; } ' +
-  '>/dev/null 2>&1 </dev/null; ' +
-  'opener=$(command -v xdg-open || command -v open) || exit 127'
-const OPEN_FILE = `${OPENER_PRELUDE}; launch "$opener" "$1"`
-const OPEN_BYTES =
-  `${OPENER_PRELUDE}; dir="\${XDG_RUNTIME_DIR:-\${TMPDIR:-/tmp}}/claude-images" && mkdir -p -m 700 "$dir" && ` +
-  'base64 -d > "$dir/$1" && launch "$opener" "$dir/$1"'
-
 const rememberOpenable = (held: Held, picture: Picture) => {
   held.openable.delete(picture.id)
   held.openable.set(picture.id, picture)
@@ -69,17 +59,17 @@ const rememberOpenable = (held: Held, picture: Picture) => {
 // The file a Read named, at full size, while it is still there; otherwise
 // the bytes the model saw (a paste or MCP image has no file) under a name
 // made from the picture's id.
-async function openPicture($: EngineInterface, picture: Picture) {
+async function openPicture($: EngineInterface, openCommand: string, picture: Picture) {
   const hasFile = picture.path !== undefined && (await $.fs.exists(picture.path).catch(() => false))
   const extension = EXTENSIONS[picture.mediaType] ?? 'img'
   const fileName = `${picture.id.replace(/[^A-Za-z0-9_-]/g, '_')}.${extension}`
 
   const { exitCode, stderr } = hasFile
-    ? await $.process.run(['sh', '-c', OPEN_FILE, 'sh', picture.path!])
-    : await $.process.run(['sh', '-c', OPEN_BYTES, 'sh', fileName], { stdin: picture.base64 })
+    ? await $.process.run(openFileArgv(openCommand, picture.path!))
+    : await $.process.run(openBytesArgv(openCommand, fileName), { stdin: picture.base64 })
 
   if (exitCode !== 0) {
-    $.ui.log(`images: could not open ${picture.name}: ${stderr.trim() || `exit ${exitCode}, no xdg-open or open`}`)
+    $.ui.log(`images: could not open ${picture.name}: ${stderr.trim() || `exit ${exitCode}`}`)
   }
 }
 
@@ -218,7 +208,8 @@ async function withPictures(
  * once whichever way its call is shown, hidden or not in both.
  *
  * @param on the engine's registrar
- * @param options `maxRows`, the tallest a picture draws, caption included
+ * @param options `maxRows`, the tallest a picture draws, caption included, and
+ *   `open_command`, the program a click runs
  */
 export function register(on: On, options: PluginOptions) {
   // A row draws many times (running, done, each scroll); decode it once per
@@ -229,6 +220,7 @@ export function register(on: On, options: PluginOptions) {
     openable: new Map(),
     sent: new Map(),
     maxRows: maxRowsOf(options.maxRows),
+    openCommand: String(options.open_command ?? ''),
   }
 
   on('session.start', async ($, e, next) => {
@@ -287,7 +279,7 @@ export function register(on: On, options: PluginOptions) {
     const picture = typeof e.data === 'string' ? held.openable.get(e.data) : undefined
 
     if (picture) {
-      await openPicture($, picture)
+      await openPicture($, held.openCommand, picture)
     }
 
     return next(e)
