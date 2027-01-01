@@ -21,7 +21,7 @@ kitty graphics protocol. That works in kitty and Ghostty. Other terminals get
 the `alt` text (`photo.png · 800×800`).
 
 Click a picture to open it in your image viewer (`xdg-open`, or `open` on
-macOS). A `Read` opens the file itself, at full size; a pasted or MCP image
+macOS; [`open_command`](#use) picks another program). A `Read` opens the file itself, at full size; a pasted or MCP image
 is written to `claude-images/` under `$XDG_RUNTIME_DIR` (else `$TMPDIR`)
 first. Click a caption (`▾ photo.png ·
 800×800`) to hide its picture, and again (`▸`) to show it. A picture hidden under a group's line stays
@@ -72,6 +72,20 @@ claude --plugin-dir /path/to/claude-mod-images
   { "pluginConfigs": { "images@claude-mod-images": { "options": { "maxRows": 12 } } } }
   ```
 
+- **Open command:** `/config` has an *Open command* row (`open_command`): the
+  program a click runs, with the picture's path as its only argument. It is
+  one program, a name on `PATH` or a full path: no shell reads it, so
+  arguments, `~` and `$VARS` don't work there. Put those in a script and name
+  the script. Empty means `xdg-open` (`open` on macOS). To open the picture
+  with the rest of its folder in [imv](https://sr.ht/~exec64/imv/):
+
+  ```json
+  { "pluginConfigs": { "images@claude-mod-images": { "options": { "open_command": "imv-dir" } } } }
+  ```
+
+  A program that is missing, or that fails within 2 seconds, says so in the
+  transcript.
+
 ## What it draws, and what it doesn't
 
 | The image is | Drawn as |
@@ -102,7 +116,8 @@ placeholder cells that carry its pixels. So each picture has a `Client`
 region (`hooks/click-to-open.tsx`) laid over it that draws nothing. The
 pixels show through, and the region hears the pointer. A left press and
 release inside it posts the picture's id, and a `ui.message` hook opens the
-picture with `xdg-open` (or `open`), detached so the hook returns at once.
+picture with `open_command`, `xdg-open` or `open`, detached, and the hook
+returns once the program exits or has run for 2 seconds.
 
 ## Develop
 

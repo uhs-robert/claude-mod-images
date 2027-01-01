@@ -1,6 +1,6 @@
 {
   "name": "images",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Draws pictures in the terminal transcript where the terminal speaks the kitty graphics protocol (kitty, Ghostty): what Read returns for a PNG, JPEG or GIF, the image blocks of MCP tool results, images pasted into a prompt, and images Claude sends with SendUserFile; their name and size elsewhere. A click opens a picture in the image viewer; its caption hides and shows it.",
   "author": {
     "name": "Adam Newell"
@@ -16,6 +16,13 @@
       "description": "The most terminal rows a picture takes, its caption included, from 2 to 256. A short terminal gives a picture half its height at most.",
       "required": false,
       "default": 20
+    },
+    "open_command": {
+      "type": "string",
+      "title": "Open command",
+      "description": "The program a click on a picture runs, with the picture's path as its only argument: a name on PATH or a full path, not a command line. Empty means xdg-open (open on macOS).",
+      "required": false,
+      "default": ""
     }
   }
 }

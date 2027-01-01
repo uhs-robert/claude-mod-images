@@ -180,7 +180,7 @@ describe('register', () => {
     await ui.pointer({ type: 'down', x: 1, y: 0, button: 'left', ...target })
     await ui.pointer({ type: 'up', x: 1, y: 0, button: 'left', ...target })
 
-    expect(runs.map(run => run.argv.at(-1))).toEqual(['/work/shot.png'])
+    expect(runs.map(run => run.argv.slice(-2))).toEqual([['', '/work/shot.png']])
     expect(await ui.find({ type: 'Image' })).toBeDefined()
   })
 
@@ -200,6 +200,26 @@ describe('register', () => {
     await ui.pointer({ type: 'up', x: 1, y: 0, button: 'left', ...target })
 
     expect(runs.map(run => [run.argv.at(-1), run.init?.stdin])).toEqual([['gone_0.png', TINY_PNG]])
+  })
+
+  test('a click whose program fails says so in the transcript', async ($, on) => {
+    engineRow(on)
+    const logs: string[] = []
+    on('fs.exists', () => ({ value: true }))
+    on('process.run', () => ({ value: { exitCode: 127, stdout: '', stderr: 'nope: command not found\n' } }) as never)
+    on('ui.log', ($, e) => {
+      logs.push(e.text)
+
+      return { value: undefined } as never
+    })
+    const ui = await mountRow($, readRow('fail', 'image/png', TINY_PNG, '/work/shot.png'))
+    const target = { in: 'click fail#0' }
+
+    await ui.resize({ columns: 2, rows: 1, ...target })
+    await ui.pointer({ type: 'down', x: 1, y: 0, button: 'left', ...target })
+    await ui.pointer({ type: 'up', x: 1, y: 0, button: 'left', ...target })
+
+    expect(logs).toEqual(['images: could not open shot.png: nope: command not found'])
   })
 
   test('a press dragged off the picture, or a right click, leaves it shown', async ($, on) => {
