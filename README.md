@@ -9,8 +9,9 @@ A Claude Mod that draws pictures right in the terminal transcript:
 - **Pastes.** Images you paste or drag into a prompt show under that prompt.
 - **Sent pictures.** When Claude sends you an image with `SendUserFile`, it
   shows under the result line. The file is read when the row first draws, and
-  the row keeps that picture for the rest of the session even if the file
-  changes. A resumed session reads it again. A file that is gone, or over
+  the row keeps that picture even if the file changes, until the session ends
+  or the plugin reloads (an update, or a change to its options). After that,
+  or in a resumed session, it is read again. A file that is gone, or over
   4 MiB, shows nothing.
 
 In a collapsed group (`Read 3 files`, `Called shots`), the pictures sit side
@@ -64,6 +65,22 @@ Or load a clone for one session only:
 ```sh
 claude --plugin-dir /path/to/claude-inline-images
 ```
+
+### Upgrading from `claude-mod-images`
+
+If you installed `images@claude-mod-images`, move to the new names. Removing
+the old marketplace also deletes the plugin's saved options, so first note
+what you have under `pluginConfigs` → `images@claude-mod-images` in
+`~/.claude/settings.json`. Then, in a shell:
+
+```sh
+claude plugin marketplace remove claude-mod-images
+claude plugin marketplace add uhs-robert/claude-inline-images
+claude plugin install inline-images@claude-inline-images
+```
+
+To carry your options over, add one `--config` for each to the last command,
+for example `--config open_command=imv-dir --config maxRows=12`.
 
 ## Use
 
