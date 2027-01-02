@@ -10,6 +10,27 @@ export const MAX_SOURCE_BYTES = 2 * 1024 * 1024
 export const MAX_RGBA_SIDE = 2048
 
 /**
+ * The most pixels a WebP is converted at, its canvas included.
+ */
+export const MAX_WEBP_PIXELS = 4096 * 4096
+
+/**
+ * The tallest a terminal cell is taken to be, in pixels (a HiDPI one): a WebP
+ * is converted no taller than its row can show.
+ */
+export const MAX_PIXELS_PER_ROW = 32
+
+/**
+ * How long one WebP conversion may run before it is killed.
+ */
+export const WEBP_TIMEOUT_MS = 5000
+
+/**
+ * How many WebP conversions run at once.
+ */
+export const MAX_WEBP_CONVERSIONS = 4
+
+/**
  * The most cells an Image takes on either axis (ImageProps' 255).
  */
 export const MAX_IMAGE_CELLS = 255

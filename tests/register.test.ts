@@ -1,12 +1,26 @@
+import type { On, ProcessRunResult } from 'claude-code'
 import { describe, type Engine, expect, test, tier } from 'claude-code/testing'
 
 import { MAX_SOURCE_BYTES } from '../hooks/limits'
 import { register } from '../hooks/register'
-import { engineRow, MEDIUM_JPEG, readRow, TINY_GIF, TINY_JPEG, TINY_PNG, VIEWPORT } from './fixtures'
+import { engineRow, MEDIUM_JPEG, readRow, TINY_GIF, TINY_JPEG, TINY_PNG, VIEWPORT, WEBPS } from './fixtures'
 
 tier('user')
 
 const PRESENTATION = { isFullscreen: true, columns: 100 }
+
+// 16 by 12 RGBA pixels, base64, as the converter writes them.
+const PIXELS = new Uint8Array(16 * 12 * 4).toBase64()
+
+// Starts the session, which is when the plugin starts converting, over a
+// converter that ends as `result`.
+const converterAnswers = async ($: Engine, on: On, result: { exitCode: number; stdout: string; stderr: string }) => {
+  on('session.start', ($, e) => ({ cwd: e.cwd }))
+  on('command.register', ($, e) => ({ value: { command: e.name } }))
+  // Newer engines add fields to the result that the checked-in types lack.
+  on('process.run', () => ({ value: result as ProcessRunResult }))
+  await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
+}
 
 const mountRow = (
   $: Engine,
@@ -61,14 +75,76 @@ describe('register', () => {
     expect(Uint8Array.fromBase64(source.rgba).length).toBe(16 * 12 * 4)
   })
 
-  test('a WebP says why it is not drawn', async ($, on) => {
+  test('a Read of a WebP draws the pixels the converter gave', async ($, on) => {
     engineRow(on)
-    const ui = await mountRow($, readRow('webp', 'image/webp', TINY_PNG, '/work/a.webp'))
+    await converterAnswers($, on, { exitCode: 0, stdout: PIXELS, stderr: 'magick\n' })
+    const ui = await mountRow($, readRow('webp', 'image/webp', WEBPS.LOSSY, '/work/a.webp'))
 
-    expect(await ui.find({ type: 'Image' })).toBeUndefined()
-    expect((await ui.find({ type: 'Text', text: /a\.webp not drawn/ }))?.text).toBe(
-      'a.webp not drawn: no decoder for image/webp here',
+    expect((await ui.find({ type: 'Image' }))?.props).toMatchObject({
+      source: { rgba: PIXELS, width: 16, height: 12 },
+      alt: 'a.webp · 16×12',
+    })
+  })
+
+  test('a WebP with no converter installed says so under the row', async ($, on) => {
+    engineRow(on)
+    await converterAnswers($, on, { exitCode: 127, stdout: '', stderr: '' })
+    const ui = await mountRow($, readRow('webp', 'image/webp', WEBPS.LOSSY, '/work/a.webp'))
+
+    expect(await ui.find({ type: 'Text', text: 'engine ToolUse' })).toBeDefined()
+    expect((await ui.find({ type: 'Text', text: /not drawn/ }))?.text).toBe(
+      'a.webp not drawn: WebP needs ImageMagick (magick) or ffmpeg, and neither is installed',
     )
+  })
+
+  test('a row draws at once and does not wait for its WebP', async ($, on) => {
+    engineRow(on)
+    on('session.start', ($, e) => ({ cwd: e.cwd }))
+    on('command.register', ($, e) => ({ value: { command: e.name } }))
+    on('process.run', () => new Promise<never>(() => {}))
+    await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
+
+    const ui = await mountRow($, readRow('slow', 'image/webp', WEBPS.LOSSY, '/work/a.webp'))
+
+    expect(await ui.drawn()).toMatchObject({ type: 'Text', children: ['engine ToolUse'] })
+  })
+
+  test('a WebP draws from an MCP result, a paste and a sent file alike', async ($, on) => {
+    engineRow(on)
+    const block = { type: 'image', source: { type: 'base64', media_type: 'image/webp', data: WEBPS.LOSSY } }
+    on('fs.read', () => ({ value: { base64: WEBPS.LOSSY } }) as never)
+    on('session.messages', () => ({
+      value: [{ role: 'user' as const, content: [{ type: 'text', text: '[Image #1]' }, block] }],
+    }))
+
+    await converterAnswers($, on, { exitCode: 0, stdout: PIXELS, stderr: 'magick\n' })
+
+    const mcp = await mountRow($, { ...readRow('mcpw', 'image/webp', ''), tool: 'mcp__shots__take', output: [block] })
+    const pasted = await $.ui.mount({
+      plugin: 'inline-images',
+      surface: 'terminal',
+      component: 'UserMessage',
+      requestId: 'message-w',
+      props: { text: '[Image #1]', origin: { kind: 'composer' }, isExpanded: false },
+      viewport: VIEWPORT,
+    })
+    const sent = await $.ui.mount({
+      plugin: 'inline-images',
+      surface: 'terminal',
+      component: 'ToolResult',
+      requestId: 'sentw',
+      props: {
+        tool_use_id: 'sentw',
+        tool: 'SendUserFile',
+        output: { attachments: [{ path: '/tmp/a.webp', isImage: true, media_type: 'image/webp' }] },
+        isErrored: false,
+      },
+      viewport: VIEWPORT,
+    })
+
+    for (const ui of [mcp, pasted, sent]) {
+      expect((await ui.find({ type: 'Image' }))?.props.source).toEqual({ rgba: PIXELS, width: 16, height: 12 })
+    }
   })
 
   test('a JPEG that does not decode says so', async ($, on) => {

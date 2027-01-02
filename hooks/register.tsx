@@ -8,7 +8,7 @@ import {
   update,
 } from 'claude-code'
 
-import { drawableOf, type Drawable } from './drawable-of'
+import { drawableOf, drawableOfRgba, type Drawable } from './drawable-of'
 import { IMAGES_COMMAND, isOffAfter } from './images-command'
 import { MAX_HELD_PICTURES, MAX_SOURCE_BYTES } from './limits'
 import { maxRowsOf } from './max-rows-of'
@@ -18,19 +18,23 @@ import { type Picture, picturesOf } from './pictures-of'
 import { picturesView, type Shown } from './pictures-view'
 import { roomOf } from './room-of'
 import { type SentFile, sentFilesOf } from './sent-files-of'
+import { webpConverter } from './webp-converter'
 
 const IS_HIDDEN = { plugin: 'inline-images', key: 'isHidden' } as const
 const IS_OFF = { plugin: 'inline-images', key: 'isOff' } as const
+const CONVERTED = { plugin: 'inline-images', key: 'converted' } as const
 
 /**
  * What every drawing of pictures shares for the module's life: the decoded
- * pictures, each prompt's pasted ones, and the `maxRows` and `open_command` options.
+ * pictures, each prompt's pasted ones, the WebP converter, and the `maxRows`
+ * and `open_command` options.
  */
 type Held = {
   drawables: Map<string, Drawable>
   pasted: Map<string, Picture[]>
   openable: Map<string, Picture>
   sent: Map<string, Promise<Picture[]>>
+  webp: ReturnType<typeof webpConverter>
   maxRows: number
   openCommand: string
 }
@@ -61,9 +65,30 @@ async function openPicture($: EngineInterface, openCommand: string, picture: Pic
   }
 }
 
-const drawableFor = (drawables: Map<string, Drawable>, picture: Picture, maxBytes: number) => {
+// A WebP is converted by another program, which the row does not wait for:
+// undefined until it ends, and the row draws again then.
+const webpDrawableOf = (held: Held, base64: string, maxBytes: number): Drawable | undefined => {
+  const converted = held.webp.convert(base64)
+
+  if (!converted) {
+    return undefined
+  }
+
+  return 'reason' in converted ? converted : drawableOfRgba(converted, maxBytes)
+}
+
+const drawableFor = (held: Held, picture: Picture, maxBytes: number) => {
+  const { drawables } = held
   const key = `${maxBytes}:${picture.base64}`
-  const drawable = drawables.get(key) ?? drawableOf(picture, maxBytes)
+  const drawable =
+    drawables.get(key) ??
+    (picture.mediaType === 'image/webp'
+      ? webpDrawableOf(held, picture.base64, maxBytes)
+      : drawableOf(picture, maxBytes))
+
+  if (!drawable) {
+    return undefined
+  }
 
   drawables.delete(key)
   drawables.set(key, drawable)
@@ -121,15 +146,24 @@ async function shownOf($: EngineInterface, held: Held, pictures: ReadonlyArray<P
   // to find the picture.
   pictures.forEach(picture => held.openable.set(picture.id, picture))
 
-  return Promise.all(
-    pictures.map(async picture => ({
-      id: picture.id,
-      drawable: drawableFor(held.drawables, picture, maxBytes),
-      name: picture.name,
-      isHidden: (await read($, { ...IS_HIDDEN, id: picture.id })) ?? false,
-      onToggle: () => void toggle($, picture.id),
-    })),
+  // Subscribes the row to the end of each conversion; read before any is asked
+  // for, so none ends unseen.
+  if (pictures.some(picture => picture.mediaType === 'image/webp')) {
+    await read($, CONVERTED)
+  }
+
+  const shown = await Promise.all(
+    pictures.map(async (picture): Promise<Shown | null> => {
+      const drawable = drawableFor(held, picture, maxBytes)
+      const isHidden = (await read($, { ...IS_HIDDEN, id: picture.id })) ?? false
+
+      return drawable
+        ? { id: picture.id, drawable, name: picture.name, isHidden, onToggle: () => void toggle($, picture.id) }
+        : null
+    }),
   )
+
+  return shown.filter(picture => picture !== null)
 }
 
 async function toggle($: EngineInterface, id: string) {
@@ -175,6 +209,10 @@ async function withPictures(
   const { Box, Button, Client, Text, Image } = $.ui.resolve(e)
   const shown = await shownOf($, held, pictures)
 
+  if (shown.length === 0) {
+    return drawn
+  }
+
   return (
     <Box flexDirection="column">
       {drawn}
@@ -200,16 +238,25 @@ async function withPictures(
 export function register(on: On, options: PluginOptions) {
   // A row draws many times (running, done, each scroll); decode it once per
   // share, the tree's source bytes split evenly across its pictures.
+  const max_rows = maxRowsOf(options.maxRows)
   const held: Held = {
     drawables: new Map(),
     pasted: new Map(),
     openable: new Map(),
     sent: new Map(),
-    maxRows: maxRowsOf(options.maxRows),
+    webp: webpConverter(max_rows),
+    maxRows: max_rows,
     openCommand: String(options.open_command ?? ''),
   }
 
   on('session.start', async ($, e, next) => {
+    held.webp.serve({
+      run: (argv, init) => $.process.run(argv, init),
+      log: text => $.ui.log(text, { to: 'debug' }),
+      // A run cut off by the plugin unloading ends here too, with no state left
+      // to write.
+      redraw: () => void update($, CONVERTED, count => (count ?? 0) + 1).catch(() => {}),
+    })
     await $.command.register(IMAGES_COMMAND)
 
     return next(e)
