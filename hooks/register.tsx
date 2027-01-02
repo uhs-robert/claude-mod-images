@@ -44,9 +44,9 @@ const EXTENSIONS: Record<string, string> = {
   'image/webp': 'webp',
 }
 
-// The file a Read named, at full size, while it is still there; otherwise
-// the bytes the model saw (a paste or MCP image has no file) under a name
-// made from the picture's id.
+// The file a Read or send named, at full size and as it is now, while it is
+// still there; otherwise the bytes that were drawn (a paste or MCP image has
+// no file) under a name made from the picture's id.
 async function openPicture($: EngineInterface, openCommand: string, picture: Picture) {
   const hasFile = picture.path !== undefined && (await $.fs.exists(picture.path).catch(() => false))
   const extension = EXTENSIONS[picture.mediaType] ?? 'img'
