@@ -25,8 +25,8 @@ macOS; [`open_command`](#use) picks another program). A `Read` or sent picture
 opens its file at full size, as the file is now, so it can differ from what the
 transcript shows if the file was written over. A pasted or MCP image has no
 file, and neither does one whose file was deleted: its bytes are written to
-`claude-images/` under `$XDG_RUNTIME_DIR` (else `$TMPDIR`, else `/tmp`) and
-opened from there.
+`claude-images/` under `$XDG_RUNTIME_DIR` (else `$TMPDIR`) and opened from
+there. With neither set, the directory is `/tmp/claude-images-<user id>`.
 
 Click a caption (`▾ photo.png · 800×800`) to hide its picture, and again (`▸`)
 to show it. A picture hidden under a group's line stays hidden on its own row

@@ -32,10 +32,13 @@ launch() {
 
 const OPEN_FILE = `${OPENER_PRELUDE}launch "$2"`
 
-// With neither variable set the directory is in the shared /tmp, where another
-// user could have made it first, to read the pictures or to plant a symlink
+// With neither variable set the directory is in the shared /tmp, so its name
+// carries the user id: one user's directory does not block another's. Anyone
+// can still make that name first, to read the pictures or to plant a symlink
 // that the redirect would follow. `mkdir -p` accepts either, hence the checks.
-const OPEN_BYTES = `${OPENER_PRELUDE}dir="\${XDG_RUNTIME_DIR:-\${TMPDIR:-/tmp}}/claude-images"
+const OPEN_BYTES = `${OPENER_PRELUDE}base=\${XDG_RUNTIME_DIR:-$TMPDIR}
+dir=\${base:+$base/claude-images}
+dir=\${dir:-/tmp/claude-images-$(id -u)}
 mkdir -p -m 700 "$dir" || exit
 [ ! -L "$dir" ] && [ -O "$dir" ] || { echo "$dir is not a directory of yours" >&2; exit 1; }
 chmod 700 "$dir" && base64 -d > "$dir/$2" && launch "$dir/$2"`
