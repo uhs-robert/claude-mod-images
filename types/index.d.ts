@@ -11,8 +11,8 @@ export type ImagesIsHidden = boolean
 export type ImagesIsOff = boolean
 
 /**
- * How many WebP conversions have ended; a row holding a WebP reads it, so it
- * draws again when one does.
+ * How many times the pending WebP conversions have all ended; a row holding a
+ * WebP reads it, so it draws again then.
  */
 export type ImagesConverted = number
 

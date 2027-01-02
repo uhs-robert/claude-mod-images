@@ -130,9 +130,10 @@ Note that `Read` re-encodes large images before the model sees them. A 645 KB
 PNG arrives as JPEG. The mod draws what the model saw, not the file on disk.
 
 A WebP is converted in a separate process, once per session, at the most
-`maxRows` can show. The row draws first and its picture follows. A conversion is
-killed after 5 seconds, at most 4 run at once, and each converted picture holds
-up to 2 MiB of memory until the session ends.
+`maxRows` can show. The row draws first, and the pictures being converted appear
+together when the last one ends, so one that hangs holds the others back. A
+conversion is killed after 5 seconds, at most 4 run at once, and each converted
+picture holds up to 2 MiB of memory until the session ends.
 
 Known limits:
 
