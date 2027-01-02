@@ -47,7 +47,7 @@ const pngOf = (bytes: Uint8Array, base64: string, maxBytes: number): Drawable =>
   }
 
   if (bytes.length > maxBytes) {
-    return rgbaOf(rgbaOfPng(decodePng(bytes)), maxBytes)
+    return drawableOfRgba(rgbaOfPng(decodePng(bytes)), maxBytes)
   }
 
   // IHDR is always the first chunk: its width and height at bytes 16 and 20.
@@ -60,7 +60,14 @@ const pngOf = (bytes: Uint8Array, base64: string, maxBytes: number): Drawable =>
   }
 }
 
-const rgbaOf = (rgba: Rgba, maxBytes: number): Drawable => {
+/**
+ * Decoded pixels as an Image source within `maxBytes`, shrunk where needed.
+ *
+ * @param rgba the pixels
+ * @param maxBytes the most source bytes they may take
+ * @returns the source and pixel size
+ */
+export const drawableOfRgba = (rgba: Rgba, maxBytes: number): Drawable => {
   const { data, width, height } = fitRgba(rgba, maxBytes)
 
   return { source: { rgba: data.toBase64(), width, height }, width, height }
@@ -77,7 +84,8 @@ const rgbaOfGif = (bytes: Uint8Array): Rgba => {
 
 /**
  * The picture as an Image source within `maxBytes`: a PNG as it is where it
- * fits, else decoded and shrunk, as a JPEG is and a GIF's first frame.
+ * fits, else decoded and shrunk, as a JPEG is and a GIF's first frame. A WebP
+ * is not decoded here: `webpConverter` does that in another process.
  *
  * @param picture a Read call's picture
  * @param maxBytes the most source bytes it may take: its share of the tree's
@@ -91,9 +99,9 @@ export const drawableOf = (picture: Picture, maxBytes: number): Drawable => {
       case 'image/png':
         return pngOf(bytes, picture.base64, maxBytes)
       case 'image/jpeg':
-        return rgbaOf(decodeJpeg(bytes, { useTArray: true, formatAsRGBA: true }), maxBytes)
+        return drawableOfRgba(decodeJpeg(bytes, { useTArray: true, formatAsRGBA: true }), maxBytes)
       case 'image/gif':
-        return rgbaOf(rgbaOfGif(bytes), maxBytes)
+        return drawableOfRgba(rgbaOfGif(bytes), maxBytes)
       default:
         return { reason: `no decoder for ${picture.mediaType} here` }
     }

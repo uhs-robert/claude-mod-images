@@ -10,8 +10,14 @@ export type ImagesIsHidden = boolean
  */
 export type ImagesIsOff = boolean
 
+/**
+ * How many WebP conversions have ended; a row holding a WebP reads it, so it
+ * draws again when one does.
+ */
+export type ImagesConverted = number
+
 declare module 'claude-code' {
   interface PluginState {
-    'inline-images': { isHidden: StateFamily<ImagesIsHidden>; isOff: ImagesIsOff }
+    'inline-images': { isHidden: StateFamily<ImagesIsHidden>; isOff: ImagesIsOff; converted: ImagesConverted }
   }
 }

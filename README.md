@@ -2,8 +2,8 @@
 
 A Claude Mod that draws pictures right in the terminal transcript:
 
-- **Reads.** When Claude runs `Read` on a PNG, JPEG, or GIF, the picture shows
-  under the row.
+- **Reads.** When Claude runs `Read` on a PNG, JPEG, GIF, or WebP, the
+  picture shows under the row.
 - **MCP tools.** Image blocks in an MCP tool's result (browser screenshots,
   charts) show under its row.
 - **Pastes.** Images you paste or drag into a prompt show under that prompt.
@@ -43,6 +43,9 @@ in the ctrl+o transcript. The mouse wheel still scrolls over a picture.
   ```
 
 - A terminal that speaks the kitty graphics protocol (tested in kitty 0.48.2)
+- For WebP: [ImageMagick](https://imagemagick.org) 7 (`magick`) or
+  [FFmpeg](https://ffmpeg.org) (`ffmpeg`) on `PATH`, and `sh` and `base64`.
+  Without either, a WebP row says so. Other formats need neither.
 - For clicks: Claude Code's fullscreen layout, which is where the terminal
   reports them. `/images` works in either layout.
 
@@ -119,11 +122,17 @@ for example `--config open_command=imv-dir --config maxRows=12`.
 | PNG | the PNG as it is, or decoded and shrunk when it is over its share of 2 MiB |
 | JPEG | decoded (jpeg-js), shrunk to fit |
 | GIF | its first frame (omggif), shrunk to fit |
-| WebP | a dim line: `a.webp not drawn: no decoder for image/webp here` |
+| WebP | converted by `magick`, else `ffmpeg`, shrunk to fit; an animation's first frame |
+| WebP over 16 megapixels, cut short or malformed | a dim line saying why |
 | 1, 2 or 4-bit grayscale PNG over its share | a dim line saying so |
 
 Note that `Read` re-encodes large images before the model sees them. A 645 KB
 PNG arrives as JPEG. The mod draws what the model saw, not the file on disk.
+
+A WebP is converted in a separate process, once per session, at the most
+`maxRows` can show. The row draws first and its picture follows. A conversion is
+killed after 5 seconds, at most 4 run at once, and each converted picture holds
+up to 2 MiB of memory until the session ends.
 
 Known limits:
 
