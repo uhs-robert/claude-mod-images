@@ -32,9 +32,13 @@ launch() {
 
 const OPEN_FILE = `${OPENER_PRELUDE}launch "$2"`
 
-const OPEN_BYTES =
-  `${OPENER_PRELUDE}dir="\${XDG_RUNTIME_DIR:-\${TMPDIR:-/tmp}}/claude-images" && mkdir -p -m 700 "$dir" && ` +
-  'base64 -d > "$dir/$2" && launch "$dir/$2"'
+// With neither variable set the directory is in the shared /tmp, where another
+// user could have made it first, to read the pictures or to plant a symlink
+// that the redirect would follow. `mkdir -p` accepts either, hence the checks.
+const OPEN_BYTES = `${OPENER_PRELUDE}dir="\${XDG_RUNTIME_DIR:-\${TMPDIR:-/tmp}}/claude-images"
+mkdir -p -m 700 "$dir" || exit
+[ ! -L "$dir" ] && [ -O "$dir" ] || { echo "$dir is not a directory of yours" >&2; exit 1; }
+chmod 700 "$dir" && base64 -d > "$dir/$2" && launch "$dir/$2"`
 
 const argvOf = (script: string, openCommand: string, target: string) => ['sh', '-c', script, 'sh', openCommand, target]
 
