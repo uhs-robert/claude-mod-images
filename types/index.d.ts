@@ -12,6 +12,6 @@ export type ImagesIsOff = boolean
 
 declare module 'claude-code' {
   interface PluginState {
-    images: { isHidden: StateFamily<ImagesIsHidden>; isOff: ImagesIsOff }
+    'claude-inline-images': { isHidden: StateFamily<ImagesIsHidden>; isOff: ImagesIsOff }
   }
 }

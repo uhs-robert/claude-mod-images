@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "claude-mod-images",
+      "name": "claude-inline-images",
       "devDependencies": {
         "fast-png": "8.0.0",
         "jpeg-js": "0.4.4",
