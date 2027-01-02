@@ -12,7 +12,7 @@ describe('max-rows-of', () => {
   })
 
   test('anything else throws, naming the value', () => {
-    expect(() => maxRowsOf(1)).toThrow('claude-inline-images: maxRows must be a whole number from 2 to 256; it is 1')
+    expect(() => maxRowsOf(1)).toThrow('inline-images: maxRows must be a whole number from 2 to 256; it is 1')
     expect(() => maxRowsOf(257)).toThrow('it is 257')
     expect(() => maxRowsOf(7.5)).toThrow('it is 7.5')
     expect(() => maxRowsOf('20')).toThrow('it is "20"')

@@ -51,12 +51,12 @@ In Claude Code:
 
 ```
 /plugin marketplace add uhs-robert/claude-inline-images
-/plugin install claude-inline-images@claude-inline-images
+/plugin install inline-images@claude-inline-images
 ```
 
 Every commit on `main` is a new version. Update with
 `/plugin marketplace update claude-inline-images` followed by
-`claude plugin update claude-inline-images@claude-inline-images` in a shell, or
+`claude plugin update inline-images@claude-inline-images` in a shell, or
 turn on auto-update for the marketplace under **Marketplaces** in `/plugin`.
 
 Or load a clone for one session only:
@@ -78,7 +78,7 @@ claude --plugin-dir /path/to/claude-inline-images
   short terminal gives a picture half its height at most. In settings:
 
   ```json
-  { "pluginConfigs": { "claude-inline-images@claude-inline-images": { "options": { "maxRows": 12 } } } }
+  { "pluginConfigs": { "inline-images@claude-inline-images": { "options": { "maxRows": 12 } } } }
   ```
 
 - **Open command:** `/config` has an *Open command* row (`open_command`): the
@@ -89,7 +89,7 @@ claude --plugin-dir /path/to/claude-inline-images
   with the rest of its folder in [imv](https://sr.ht/~exec64/imv/):
 
   ```json
-  { "pluginConfigs": { "claude-inline-images@claude-inline-images": { "options": { "open_command": "imv-dir" } } } }
+  { "pluginConfigs": { "inline-images@claude-inline-images": { "options": { "open_command": "imv-dir" } } } }
   ```
 
   A program that is missing, or that fails within 2 seconds, says so in the
@@ -142,10 +142,6 @@ update, run `/plugin-types types/claude-code` in a session here and commit
 the result. CI installs the
 Claude Code version that first line names, so the engine the tests run
 against always matches the types.
-
-Claude Code 2.1.358 makes `claude plugin validate` reject a third-party plugin
-name that starts with `claude-`, so `bun run check` fails at its validate step
-there, though the plugin installs and runs. It passes on 2.1.282.
 
 `hooks/vendor/` holds the decoders, bundled as ES modules with their licenses
 on top. It's committed, because a hooks module can only import the plugin's
