@@ -14,7 +14,7 @@ const mountRow = (
   surface: 'terminal' | 'desktop' = 'terminal',
 ) =>
   $.ui.mount({
-    plugin: 'images',
+    plugin: 'claude-inline-images',
     surface,
     component: 'ToolUse',
     requestId: props.tool_use_id,
@@ -101,7 +101,7 @@ describe('register', () => {
     ]
 
     const ui = await $.ui.mount({
-      plugin: 'images',
+      plugin: 'claude-inline-images',
       surface: 'terminal',
       component: 'ToolGroup',
       props: { calls, isActive: false, isExpanded: false },
@@ -119,7 +119,7 @@ describe('register', () => {
     const calls = ['one', 'two', 'three'].map(id => readRow(id, 'image/jpeg', MEDIUM_JPEG))
 
     const ui = await $.ui.mount({
-      plugin: 'images',
+      plugin: 'claude-inline-images',
       surface: 'terminal',
       component: 'ToolGroup',
       props: { calls, isActive: false, isExpanded: false },
@@ -154,7 +154,7 @@ describe('register', () => {
     const row = readRow('both', 'image/png', TINY_PNG)
 
     const group = await $.ui.mount({
-      plugin: 'images',
+      plugin: 'claude-inline-images',
       surface: 'terminal',
       component: 'ToolGroup',
       props: { calls: [row], isActive: false, isExpanded: false },
@@ -251,7 +251,7 @@ describe('register', () => {
     await ui.pointer({ type: 'down', x: 1, y: 0, button: 'left', ...target })
     await ui.pointer({ type: 'up', x: 1, y: 0, button: 'left', ...target })
 
-    expect(logs).toEqual(['images: could not open shot.png: nope: command not found'])
+    expect(logs).toEqual(['claude-inline-images: could not open shot.png: nope: command not found'])
   })
 
   test('a press dragged off the picture, or a right click, leaves it shown', async ($, on) => {
@@ -288,7 +288,7 @@ describe('register', () => {
     }
 
     const result = await $.ui.mount({
-      plugin: 'images',
+      plugin: 'claude-inline-images',
       surface: 'terminal',
       component: 'ToolResult',
       requestId: 'send',
@@ -299,7 +299,7 @@ describe('register', () => {
     expect(await (await mountRow($, row)).find({ type: 'Image' })).toBeUndefined()
     expect((await result.findAll({ type: 'Image' })).map(found => found.props.alt)).toEqual(['shot.png · 16×12'])
     const group = await $.ui.mount({
-      plugin: 'images',
+      plugin: 'claude-inline-images',
       surface: 'terminal',
       component: 'ToolGroup',
       props: { calls: [row], isActive: false, isExpanded: false },
@@ -342,7 +342,7 @@ describe('register', () => {
     }))
 
     const ui = await $.ui.mount({
-      plugin: 'images',
+      plugin: 'claude-inline-images',
       surface: 'terminal',
       component: 'UserMessage',
       requestId: 'message-1',
@@ -359,7 +359,7 @@ describe('register', () => {
     on('session.messages', () => ({ value: [] }))
 
     const ui = await $.ui.mount({
-      plugin: 'images',
+      plugin: 'claude-inline-images',
       surface: 'terminal',
       component: 'UserMessage',
       props: { text: '[Image #1] what is this?', origin: { kind: 'composer' }, isExpanded: false },
@@ -412,7 +412,7 @@ describe('register', () => {
   test('an expanded group leaves the pictures to its rows', async ($, on) => {
     engineRow(on)
     const ui = await $.ui.mount({
-      plugin: 'images',
+      plugin: 'claude-inline-images',
       surface: 'terminal',
       component: 'ToolGroup',
       props: { calls: [readRow('one', 'image/png', TINY_PNG)], isActive: false, isExpanded: true },

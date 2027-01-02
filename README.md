@@ -1,4 +1,4 @@
-# images
+# claude-inline-images
 
 A Claude Mod that draws pictures right in the terminal transcript:
 
@@ -46,14 +46,14 @@ over a picture.
 In Claude Code:
 
 ```
-/plugin marketplace add adamNewell/claude-mod-images
-/plugin install images@claude-mod-images
+/plugin marketplace add uhs-robert/claude-inline-images
+/plugin install claude-inline-images@claude-inline-images
 ```
 
 Or load a clone for one session only:
 
 ```sh
-claude --plugin-dir /path/to/claude-mod-images
+claude --plugin-dir /path/to/claude-inline-images
 ```
 
 ## Use
@@ -69,7 +69,7 @@ claude --plugin-dir /path/to/claude-mod-images
   short terminal gives a picture half its height at most. In settings:
 
   ```json
-  { "pluginConfigs": { "images@claude-mod-images": { "options": { "maxRows": 12 } } } }
+  { "pluginConfigs": { "claude-inline-images@claude-inline-images": { "options": { "maxRows": 12 } } } }
   ```
 
 - **Open command:** `/config` has an *Open command* row (`open_command`): the
@@ -80,7 +80,7 @@ claude --plugin-dir /path/to/claude-mod-images
   with the rest of its folder in [imv](https://sr.ht/~exec64/imv/):
 
   ```json
-  { "pluginConfigs": { "images@claude-mod-images": { "options": { "open_command": "imv-dir" } } } }
+  { "pluginConfigs": { "claude-inline-images@claude-inline-images": { "options": { "open_command": "imv-dir" } } } }
   ```
 
   A program that is missing, or that fails within 2 seconds, says so in the
@@ -137,6 +137,13 @@ against always matches the types.
 `hooks/vendor/` holds the decoders, bundled as ES modules with their licenses
 on top. It's committed, because a hooks module can only import the plugin's
 own files.
+
+## Credits
+
+This plugin started as
+[claude-mod-images](https://github.com/adamNewell/claude-mod-images) by Adam
+Newell, who wrote the original. It is now maintained here as a standalone
+plugin.
 
 ## License
 

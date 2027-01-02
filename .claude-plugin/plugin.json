@@ -1,12 +1,12 @@
 {
-  "name": "images",
+  "name": "claude-inline-images",
   "version": "0.2.0",
   "description": "Draws pictures in the terminal transcript where the terminal speaks the kitty graphics protocol (kitty, Ghostty): what Read returns for a PNG, JPEG or GIF, the image blocks of MCP tool results, images pasted into a prompt, and images Claude sends with SendUserFile; their name and size elsewhere. A click opens a picture in the image viewer; its caption hides and shows it.",
   "author": {
     "name": "Adam Newell"
   },
-  "homepage": "https://github.com/adamNewell/claude-mod-images",
-  "repository": "https://github.com/adamNewell/claude-mod-images",
+  "homepage": "https://github.com/uhs-robert/claude-inline-images",
+  "repository": "https://github.com/uhs-robert/claude-inline-images",
   "license": "MIT",
   "types": "./types/index.d.ts",
   "userConfig": {

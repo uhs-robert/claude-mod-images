@@ -19,8 +19,8 @@ import { picturesView, type Shown } from './pictures-view'
 import { roomOf } from './room-of'
 import { type SentFile, sentFilesOf } from './sent-files-of'
 
-const IS_HIDDEN = { plugin: 'images', key: 'isHidden' } as const
-const IS_OFF = { plugin: 'images', key: 'isOff' } as const
+const IS_HIDDEN = { plugin: 'claude-inline-images', key: 'isHidden' } as const
+const IS_OFF = { plugin: 'claude-inline-images', key: 'isOff' } as const
 
 /**
  * What every drawing of pictures shares for the module's life: the decoded
@@ -69,7 +69,7 @@ async function openPicture($: EngineInterface, openCommand: string, picture: Pic
     : await $.process.run(openBytesArgv(openCommand, fileName), { stdin: picture.base64 })
 
   if (exitCode !== 0) {
-    $.ui.log(`images: could not open ${picture.name}: ${stderr.trim() || `exit ${exitCode}`}`)
+    $.ui.log(`claude-inline-images: could not open ${picture.name}: ${stderr.trim() || `exit ${exitCode}`}`)
   }
 }
 
