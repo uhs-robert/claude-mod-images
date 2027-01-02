@@ -310,6 +310,67 @@ describe('register', () => {
     expect(reads).toEqual(['/tmp/shot.png', '/nonexistent-claude-images/gone.png'])
   })
 
+  test('a click still opens the first of more than 64 pictures', async ($, on) => {
+    engineRow(on)
+    const opened: string[] = []
+    on('fs.exists', () => ({ value: true }))
+    on('process.run', ($, e) => {
+      opened.push(e.argv.at(-1)!)
+
+      return { value: { exitCode: 0, stdout: '', stderr: '' } } as never
+    })
+    const calls = Array.from({ length: 65 }, (_, at) => readRow(`many${at}`, 'image/png', TINY_PNG))
+    const ui = await $.ui.mount({
+      plugin: 'claude-inline-images',
+      surface: 'terminal',
+      component: 'ToolGroup',
+      props: { calls, isActive: false, isExpanded: false },
+      viewport: VIEWPORT,
+    })
+    const target = { in: 'click many0#0' }
+
+    await ui.resize({ columns: 2, rows: 1, ...target })
+    await ui.pointer({ type: 'down', x: 1, y: 0, button: 'left', ...target })
+    await ui.pointer({ type: 'up', x: 1, y: 0, button: 'left', ...target })
+
+    expect(opened).toEqual(['/work/many0.img'])
+  })
+
+  test('a sent file is not read again after 64 later sends', async ($, on) => {
+    engineRow(on)
+    const reads: string[] = []
+    on('fs.read', ($, e) => {
+      reads.push(e.path)
+
+      return { value: { base64: TINY_PNG } } as never
+    })
+    const draw = (id: string) =>
+      $.ui.mount({
+        plugin: 'claude-inline-images',
+        surface: 'terminal',
+        component: 'ToolResult',
+        requestId: id,
+        props: {
+          tool_use_id: id,
+          tool: 'SendUserFile',
+          output: { attachments: [{ path: `/tmp/${id}.png`, isImage: true, media_type: 'image/png' }] },
+          isErrored: false,
+        },
+        viewport: VIEWPORT,
+      })
+
+    const first = await draw('sent0')
+
+    for (let at = 1; at < 65; at++) {
+      await draw(`sent${at}`)
+    }
+
+    await first.unmount()
+    await draw('sent0')
+
+    expect(reads.filter(path => path === '/tmp/sent0.png')).toHaveLength(1)
+  })
+
   test("an MCP tool's image blocks draw under its row, each named for the tool", async ($, on) => {
     engineRow(on)
     const image = { type: 'image', source: { type: 'base64', media_type: 'image/png', data: TINY_PNG } }

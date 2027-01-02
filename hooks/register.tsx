@@ -35,9 +35,6 @@ type Held = {
   openCommand: string
 }
 
-const MAX_OPENABLE_PICTURES = 64
-const MAX_HELD_SENDS = 64
-
 type Call = { tool_use_id?: string; tool: string; input: unknown; output?: unknown }
 
 const EXTENSIONS: Record<string, string> = {
@@ -45,15 +42,6 @@ const EXTENSIONS: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/gif': 'gif',
   'image/webp': 'webp',
-}
-
-const rememberOpenable = (held: Held, picture: Picture) => {
-  held.openable.delete(picture.id)
-  held.openable.set(picture.id, picture)
-
-  if (held.openable.size > MAX_OPENABLE_PICTURES) {
-    held.openable.delete(held.openable.keys().next().value!)
-  }
 }
 
 // The file a Read named, at full size, while it is still there; otherwise
@@ -87,9 +75,9 @@ const drawableFor = (drawables: Map<string, Drawable>, picture: Picture, maxByte
   return drawable
 }
 
-// A sent file is read once per call: the path may be written over by a later
-// send, and the row should keep showing what was sent then. A file gone or
-// over fs.read's 4 MiB draws nothing.
+// A sent file is read once per call and never evicted: the path may be written
+// over by a later send, and the row should keep showing what was sent then. A
+// file gone or over fs.read's 4 MiB draws nothing.
 async function sentPicturesOf($: EngineInterface, held: Held, call: Parameters<typeof sentFilesOf>[0]): Promise<Picture[]> {
   const files = sentFilesOf(call)
 
@@ -118,10 +106,6 @@ async function sentPicturesOf($: EngineInterface, held: Held, call: Parameters<t
 
   held.sent.set(id, reading)
 
-  if (held.sent.size > MAX_HELD_SENDS) {
-    held.sent.delete(held.sent.keys().next().value!)
-  }
-
   return reading
 }
 
@@ -133,7 +117,9 @@ async function callPicturesOf($: EngineInterface, held: Held, call: Call): Promi
 async function shownOf($: EngineInterface, held: Held, pictures: ReadonlyArray<Picture>): Promise<Shown[]> {
   const maxBytes = Math.floor(MAX_SOURCE_BYTES / pictures.length)
 
-  pictures.forEach(picture => rememberOpenable(held, picture))
+  // Never evicted: a row still on screen may not draw again, and its click has
+  // to find the picture.
+  pictures.forEach(picture => held.openable.set(picture.id, picture))
 
   return Promise.all(
     pictures.map(async picture => ({
