@@ -123,8 +123,8 @@ const convertWith = async (host: Host, base64: string, max_rows: number): Promis
  */
 export const webpConverter = (max_rows: number) => {
   // Never evicted, so up to 2 MiB a picture for the session: every row holding
-  // a WebP draws again when one converts, and past a bound they would evict
-  // each other's and convert again without end.
+  // a WebP draws again once, when the last pending conversion ends, and past a
+  // bound they would evict each other's and convert again without end.
   const held = new Map<string, { converted?: Converted }>()
   const jobs: Array<(host: Host) => Promise<void>> = []
   const idle: Array<() => void> = []
