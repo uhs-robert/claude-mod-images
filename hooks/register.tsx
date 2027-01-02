@@ -66,7 +66,8 @@ async function openPicture($: EngineInterface, openCommand: string, picture: Pic
 }
 
 // A WebP is converted by another program, which the row does not wait for:
-// undefined until it ends, and the row draws again then.
+// undefined until it ends, and the row draws again once no conversion is
+// pending.
 const webpDrawableOf = (held: Held, base64: string, maxBytes: number): Drawable | undefined => {
   const converted = held.webp.convert(base64)
 
@@ -146,8 +147,8 @@ async function shownOf($: EngineInterface, held: Held, pictures: ReadonlyArray<P
   // to find the picture.
   pictures.forEach(picture => held.openable.set(picture.id, picture))
 
-  // Subscribes the row to the end of each conversion; read before any is asked
-  // for, so none ends unseen.
+  // Subscribes the row to the end of the pending conversions; read before any
+  // is asked for, so none ends unseen.
   if (pictures.some(picture => picture.mediaType === 'image/webp')) {
     await read($, CONVERTED)
   }

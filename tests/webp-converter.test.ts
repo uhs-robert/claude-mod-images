@@ -110,13 +110,15 @@ describe('webp-converter', () => {
     expect(runs).toHaveLength(MAX_WEBP_CONVERSIONS)
 
     for (let at = 0; at < 8; at++) {
+      expect(redraws.count).toBe(0)
       runs[at]!.end(rgbaResult(16, 12))
       await settle()
     }
 
     expect(all.every(base64 => converter.convert(base64))).toBe(true)
     expect(runs).toHaveLength(8)
-    expect(redraws.count).toBe(8)
+    // One for them all: each redraw draws every row holding a WebP again.
+    expect(redraws.count).toBe(1)
   })
 
   test('each failure says what went wrong', async () => {

@@ -17,7 +17,7 @@ import { type WebpFrame, webpFrameOf } from '../webp-frame'
 export type Host = {
   run: (argv: readonly string[], init: ProcessRunInit) => Promise<ProcessRunResult>
   log: (text: string) => void
-  /** Draws again the rows waiting on a conversion. */
+  /** Draws again the rows waiting on conversions. */
   redraw: () => void
 }
 
@@ -119,7 +119,7 @@ const convertWith = async (host: Host, base64: string, max_rows: number): Promis
  * @param max_rows the `maxRows` option, which bounds the size converted to
  * @returns `serve`, which takes the session's start's way to run a command and
  *   draw again, and `convert`, which gives what a WebP's base64 converted to,
- *   or undefined while it has yet to, and `redraw` follows
+ *   or undefined while it has yet to; `redraw` follows once none is pending
  */
 export const webpConverter = (max_rows: number) => {
   // Never evicted, so up to 2 MiB a picture for the session: every row holding
@@ -128,6 +128,7 @@ export const webpConverter = (max_rows: number) => {
   const held = new Map<string, { converted?: Converted }>()
   const jobs: Array<(host: Host) => Promise<void>> = []
   const idle: Array<() => void> = []
+  let pending = 0
 
   const work = async (host: Host) => {
     for (;;) {
@@ -160,9 +161,16 @@ export const webpConverter = (max_rows: number) => {
     const entry: { converted?: Converted } = {}
 
     held.set(base64, entry)
+    pending++
     jobs.push(async host => {
       entry.converted = await convertWith(host, base64, max_rows)
-      host.redraw()
+
+      // Not after each: a redraw draws every row holding a WebP, shrinking its
+      // pictures again, and a resumed session's redraws then overtake each
+      // other until the engine skips them and the rows stay blank.
+      if (--pending === 0) {
+        host.redraw()
+      }
     })
     idle.shift()?.()
 
