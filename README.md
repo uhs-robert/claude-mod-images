@@ -7,31 +7,35 @@ A Claude Mod that draws pictures right in the terminal transcript:
 - **MCP tools.** Image blocks in an MCP tool's result (browser screenshots,
   charts) show under its row.
 - **Pastes.** Images you paste or drag into a prompt show under that prompt.
-- **Shared files.** When Claude sends you an image with `SendUserFile`, it
-  shows under the row too, read from the file as it was when the row first
-  drew (a file deleted since, or over 4 MiB, shows nothing).
+- **Sent pictures.** When Claude sends you an image with `SendUserFile`, it
+  shows under the result line. The file is read when the row first draws, and
+  the row keeps that picture for the rest of the session even if the file
+  changes. A resumed session reads it again. A file that is gone, or over
+  4 MiB, shows nothing.
 
 In a collapsed group (`Read 3 files`, `Called shots`), the pictures sit side
 by side under the line.
-
-![Claude reads a latency chart and a fractal, which draw under the Read line; a click hides the fractal and its caption shows it again; a pasted sunset draws under its prompt; /images off and on.](docs/demo.gif)
 
 It draws through Claude Code's own terminal `Image` element, which speaks the
 kitty graphics protocol. That works in kitty and Ghostty. Other terminals get
 the `alt` text (`photo.png · 800×800`).
 
 Click a picture to open it in your image viewer (`xdg-open`, or `open` on
-macOS; [`open_command`](#use) picks another program). A `Read` opens the file itself, at full size; a pasted or MCP image
-is written to `claude-images/` under `$XDG_RUNTIME_DIR` (else `$TMPDIR`)
-first. Click a caption (`▾ photo.png ·
-800×800`) to hide its picture, and again (`▸`) to show it. A picture hidden under a group's line stays
-hidden on its own row in the ctrl+o transcript. The mouse wheel still scrolls
-over a picture.
+macOS; [`open_command`](#use) picks another program). A `Read` or sent picture
+opens its file at full size, as the file is now, so it can differ from what the
+transcript shows if the file was written over. A pasted or MCP image has no
+file, and neither does one whose file was deleted: its bytes are written to
+`claude-images/` under `$XDG_RUNTIME_DIR` (else `$TMPDIR`, else `/tmp`) and
+opened from there.
+
+Click a caption (`▾ photo.png · 800×800`) to hide its picture, and again (`▸`)
+to show it. A picture hidden under a group's line stays hidden on its own row
+in the ctrl+o transcript. The mouse wheel still scrolls over a picture.
 
 ## Requirements
 
-- Claude Code with function hooks. Built and tested on 2.1.282. Switch them
-  on in `~/.claude/settings.json`:
+- Claude Code with function hooks. Built on 2.1.282; the tests also pass
+  on 2.1.358. Switch them on in `~/.claude/settings.json`:
 
   ```json
   { "env": { "CLAUDE_CODE_ENABLE_FUNCTION_HOOKS": "1" } }
@@ -49,6 +53,11 @@ In Claude Code:
 /plugin marketplace add uhs-robert/claude-inline-images
 /plugin install claude-inline-images@claude-inline-images
 ```
+
+Every commit on `main` is a new version. Update with
+`/plugin marketplace update claude-inline-images` followed by
+`claude plugin update claude-inline-images@claude-inline-images` in a shell, or
+turn on auto-update for the marketplace under **Marketplaces** in `/plugin`.
 
 Or load a clone for one session only:
 
@@ -133,6 +142,10 @@ update, run `/plugin-types types/claude-code` in a session here and commit
 the result. CI installs the
 Claude Code version that first line names, so the engine the tests run
 against always matches the types.
+
+Claude Code 2.1.358 makes `claude plugin validate` reject a third-party plugin
+name that starts with `claude-`, so `bun run check` fails at its validate step
+there, though the plugin installs and runs. It passes on 2.1.282.
 
 `hooks/vendor/` holds the decoders, bundled as ES modules with their licenses
 on top. It's committed, because a hooks module can only import the plugin's
